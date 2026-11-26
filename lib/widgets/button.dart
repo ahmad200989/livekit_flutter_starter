@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Button shown when disconnected to start a new conversation
 class Button extends StatelessWidget {

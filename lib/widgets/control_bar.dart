@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_sficon/flutter_sficon.dart' as sf;
 import 'package:livekit_components/livekit_components.dart' as components;
 import 'package:provider/provider.dart';
