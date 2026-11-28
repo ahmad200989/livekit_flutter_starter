@@ -61,6 +61,37 @@ class AgentTrackView extends StatelessWidget {
       );
 }
 
+class _LocalVideoView extends StatelessWidget {
+  const _LocalVideoView({
+    required this.source,
+    this.fit = sdk.VideoViewFit.contain,
+  });
+
+  final sdk.TrackSource source;
+  final sdk.VideoViewFit fit;
+
+  @override
+  Widget build(BuildContext context) => Selector<components.RoomContext, sdk.VideoTrack?>(
+        selector: (ctx, roomCtx) => roomCtx.room.localParticipant
+            ?.getTrackPublicationBySource(source)
+            ?.track as sdk.VideoTrack?,
+        builder: (ctx, track, child) {
+          if (track == null) {
+            return Container(color: Theme.of(ctx).cardColor);
+          }
+
+          return sdk.VideoTrackRenderer(
+            track,
+            fit: fit,
+            mirrorMode: source == sdk.TrackSource.camera
+                ? sdk.VideoViewMirrorMode.auto
+                : sdk.VideoViewMirrorMode.off,
+            placeholderBuilder: (_) => Container(color: Theme.of(ctx).cardColor),
+          );
+        },
+      );
+}
+
 class FrontView extends StatelessWidget {
   final AgentScreenState screenState;
 
@@ -90,12 +121,9 @@ class FrontView extends StatelessWidget {
                   child: Container(
                     clipBehavior: Clip.hardEdge,
                     decoration: BoxDecoration(borderRadius: BorderRadius.circular(15)),
-                    child: components.ParticipantSelector(
-                      filter: (identifier) => identifier.isVideo && identifier.isLocal,
-                      builder: (context, identifier) => components.VideoTrackWidget(
-                        fit: sdk.VideoViewFit.cover,
-                        noTrackBuilder: (ctx) => Container(color: Theme.of(ctx).cardColor),
-                      ),
+                    child: const _LocalVideoView(
+                      source: sdk.TrackSource.camera,
+                      fit: sdk.VideoViewFit.cover,
                     ),
                   ),
                 ),
@@ -143,32 +171,29 @@ class AgentScreen extends StatelessWidget {
             borderRadius: BorderRadius.circular(15),
           ),
           child: components.MediaDeviceContextBuilder(
-            builder: (context, roomCtx, mediaDeviceCtx) => components.ParticipantSelector(
-              filter: (identifier) => identifier.isVideo && identifier.isLocal,
-              builder: (context, identifier) => Stack(
-                children: [
-                  components.VideoTrackWidget(
-                    fit: sdk.VideoViewFit.cover,
-                    noTrackBuilder: (ctx) => Container(color: Theme.of(ctx).cardColor),
+            builder: (context, roomCtx, mediaDeviceCtx) => Stack(
+              children: [
+                const _LocalVideoView(
+                  source: sdk.TrackSource.camera,
+                  fit: sdk.VideoViewFit.cover,
+                ),
+                Positioned(
+                  right: 10,
+                  bottom: 10,
+                  child: CameraToggleButton(
+                    onTap: () => mediaDeviceCtx.toggleCameraPosition(),
                   ),
-                  Positioned(
-                    right: 10,
-                    bottom: 10,
-                    child: CameraToggleButton(
-                      onTap: () => mediaDeviceCtx.toggleCameraPosition(),
-                    ),
-                  ),
-                ],
-              ),
+                ),
+              ],
             ),
           ),
         ),
         buildScreenShareView: (ctx) => Container(
-          alignment: Alignment.center,
+          clipBehavior: Clip.hardEdge,
           decoration: BoxDecoration(
-            color: Colors.green.withValues(alpha: 0.3),
+            borderRadius: BorderRadius.circular(15),
           ),
-          child: const Text('Screenshare View'),
+          child: const _LocalVideoView(source: sdk.TrackSource.screenShareVideo),
         ),
         transcriptionsBuilder: (ctx) => Column(
           mainAxisSize: MainAxisSize.max,

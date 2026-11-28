@@ -61,12 +61,15 @@ class ControlBar extends StatelessWidget {
                   ),
                 ),
               ),
-              const Flexible(
+              Flexible(
                 flex: 1,
                 fit: FlexFit.tight,
-                child: FloatingGlassButton(
-                  sfIcon: sf.SFIcons.sf_arrow_up_square_fill,
-                  // onTap: () => appCtrl.toggleScreenShare(),
+                child: components.MediaDeviceContextBuilder(
+                  builder: (context, roomCtx, mediaDeviceCtx) => FloatingGlassButton(
+                    isActive: mediaDeviceCtx.isScreenShareEnabled,
+                    sfIcon: sf.SFIcons.sf_arrow_up_square_fill,
+                    onTap: () => appCtrl.toggleScreenShare(context, mediaDeviceCtx),
+                  ),
                 ),
               ),
               Selector<AppCtrl, AgentScreenState>(

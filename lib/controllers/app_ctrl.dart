@@ -22,9 +22,10 @@ class AppCtrl extends ChangeNotifier {
   AppScreenState appScreenState = AppScreenState.welcome;
   AgentScreenState agentScreenState = AgentScreenState.visualizer;
 
-  //Test
-  bool isUserCameEnabled = false;
-  bool isScreenshareEnabled = false;
+  // The published tracks are the source of truth. Mirroring the room here keeps
+  // the layout in sync even when a share is cancelled or a track is unpublished.
+  bool get isUserCameEnabled => room.localParticipant?.isCameraEnabled() ?? false;
+  bool get isScreenshareEnabled => room.localParticipant?.isScreenShareEnabled() ?? false;
 
   final messageCtrl = TextEditingController();
   final messageFocusNode = FocusNode();
@@ -71,6 +72,7 @@ class AppCtrl extends ChangeNotifier {
   bool isSendButtonEnabled = false;
   bool isSessionStarting = false;
   bool _hasCleanedUp = false;
+  late final sdk.EventsListener<sdk.RoomEvent> _roomListener;
 
   AppCtrl() {
     final format = DateFormat('HH:mm:ss');
@@ -88,6 +90,10 @@ class AppCtrl extends ChangeNotifier {
       }
     });
 
+    _roomListener = room.createListener()
+      ..on<sdk.LocalTrackPublishedEvent>((_) => notifyListeners())
+      ..on<sdk.LocalTrackUnpublishedEvent>((_) => notifyListeners());
+
     session.addListener(_handleSessionChange);
   }
 
@@ -96,6 +102,7 @@ class AppCtrl extends ChangeNotifier {
     _hasCleanedUp = true;
 
     session.removeListener(_handleSessionChange);
+    await _roomListener.dispose();
     await session.dispose();
     await room.dispose();
     roomContext.dispose();
@@ -121,13 +128,27 @@ class AppCtrl extends ChangeNotifier {
   }
 
   void toggleUserCamera(components.MediaDeviceContext? deviceCtx) {
-    isUserCameEnabled = !isUserCameEnabled;
-    isUserCameEnabled ? deviceCtx?.enableCamera() : deviceCtx?.disableCamera();
+    if (deviceCtx == null) return;
+
+    if (deviceCtx.cameraOpened) {
+      deviceCtx.disableCamera();
+    } else {
+      deviceCtx.enableCamera();
+    }
     notifyListeners();
   }
 
-  void toggleScreenShare() {
-    isScreenshareEnabled = !isScreenshareEnabled;
+  Future<void> toggleScreenShare(
+    BuildContext context,
+    components.MediaDeviceContext? deviceCtx,
+  ) async {
+    if (deviceCtx == null) return;
+
+    if (deviceCtx.isScreenShareEnabled) {
+      await deviceCtx.disableScreenShare();
+    } else {
+      await deviceCtx.enableScreenShare(context);
+    }
     notifyListeners();
   }
 
